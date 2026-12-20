@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гирлянда</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; text-align: center; background: #111; color: #eee; }
+  h1 { font-weight: 500; }
+  .status { font-size: 1.2rem; margin-bottom: 1.5rem; }
+  .badge { display: inline-block; font-size: .8rem; padding: .2rem .6rem; border-radius: 999px; background: #333; margin-left: .5rem; }
+  .buttons { display: grid; grid-template-columns: repeat(2, 1fr); gap: .8rem; }
+  button { font-size: 1.1rem; padding: 1rem; border: 0; border-radius: 12px; background: #2a2a2a; color: #eee; cursor: pointer; }
+  button.active { background: #e6b800; color: #111; }
+</style>
+</head>
+<body>
+<h1>Гирлянда</h1>
+<p class="status">Режим: <b id="mode">…</b><span class="badge" id="gpio"></span></p>
+<div class="buttons" id="buttons"></div>
+<script>
+const LABELS = { off: "Выкл", on: "Вкл", blink: "Мигание", chase: "Бегущий огонь" };
+
+async function loadStatus() {
+  const s = await (await fetch("/api/status")).json();
+  document.getElementById("mode").textContent = LABELS[s.mode] || s.mode;
+  document.getElementById("gpio").textContent = s.emulator ? "эмулятор GPIO" : "реальные GPIO";
+  document.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.mode === s.mode));
+}
+
+async function setMode(mode) {
+  await fetch("/api/mode", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode })
+  });
+  await loadStatus();
+}
+
+const buttons = document.getElementById("buttons");
+for (const [mode, label] of Object.entries(LABELS)) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.dataset.mode = mode;
+  b.onclick = () => setMode(mode);
+  buttons.append(b);
+}
+
+loadStatus();
+setInterval(loadStatus, 2000);
+</script>
+</body>
+</html>
